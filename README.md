@@ -1,58 +1,178 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# KonsulPA — Sistem Informasi Konsultasi Akademik (Modul Admin)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+KonsulPA adalah sistem informasi konsultasi akademik antara mahasiswa dan dosen. Repositori ini berisi **modul Admin** beserta halaman login dan autentikasi yang dibutuhkan admin. Modul Dosen dan Mahasiswa tetap menggunakan struktur yang sudah ada di proyek dan tidak diubah oleh modul admin.
 
-## About Laravel
+Tagline: *"Solusi konsultasi akademik lebih mudah, cepat, dan terintegrasi."*
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Ruang Lingkup
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Dikerjakan:** login admin, otorisasi role, dashboard admin, CRUD User, CRUD Konsultasi (termasuk penugasan dosen dan alur status), Laporan (CSV/PDF), Pengaturan (profil, password, SLA), audit log, halaman error 403/404/500.
+- **Disiapkan tetapi tanpa UI:** role `dosen` dan `mahasiswa` tersedia di tabel `users`, middleware `role`, dan data seeder. Halaman login dosen/mahasiswa yang sudah ada tetap dipertahankan.
+- **Kontribusi orisinal:**
+  1. **Penugasan dosen otomatis berbasis beban kerja** — tombol *Tugaskan Otomatis* memilih dosen aktif dengan jumlah konsultasi terbuka (`Menunggu` + `Diproses`) paling sedikit.
+  2. **Peringatan konsultasi terlambat (SLA)** — konsultasi berstatus `Menunggu` lebih lama dari X jam (diatur di Pengaturan, default 24 jam) ditandai di dashboard dan tabel konsultasi.
+  3. **Audit log** — aksi penting admin dicatat di tabel `activity_logs` dan ditampilkan di kartu *Aktivitas Terbaru* dashboard serta halaman Riwayat Aktivitas.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Stack
 
-## Learning Laravel
+| Komponen | Teknologi |
+| --- | --- |
+| Framework | Laravel 13 (PHP 8.3+) |
+| Database | SQLite (default `.env.example`) / MySQL (mendukung) |
+| Tampilan | Blade + CSS kustom (`public/css/admin.css`) + JavaScript vanilla |
+| Ikon | Heroicons outline (inline SVG via komponen Blade `<x-icon>`) |
+| Font | Inter & Poppins (Google Fonts, fallback system-ui) |
+| Pengujian | PHPUnit 12 (`php artisan test`) |
+| PDF | Generator internal `App\Support\SimplePdf` (tanpa dependensi eksternal) |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+> Aset admin (CSS, JS, gambar) diletakkan di `public/` sehingga **tidak memerlukan `npm install`/`npm run build`** untuk menjalankan modul admin.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Instalasi Lokal
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prasyarat: PHP >= 8.3 dengan ekstensi `pdo_sqlite` (atau MySQL), Composer.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+copy .env.example .env        # Windows PowerShell
+# cp .env.example .env        # Linux/macOS
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Database SQLite (paling mudah)
 
-## Contributing
+`.env.example` sudah memakai SQLite. Buat file database bila belum ada:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```powershell
+New-Item -ItemType File -Path database/database.sqlite -Force
+```
 
-## Code of Conduct
+### Database MySQL (opsional)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Ubah `.env`:
 
-## Security Vulnerabilities
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=konsultasi_akademik
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Migrasi + Seeder data sintetis
 
-## License
+```bash
+php artisan migrate --seed
+# atau untuk mengulang dari awal:
+php artisan migrate:fresh --seed
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Seeder `KonsulPaSeeder` membuat 1 admin, 4 dosen (1 nonaktif), 5 mahasiswa, 16 konsultasi dengan berbagai status (termasuk 1 konsultasi `Menunggu` yang melewati SLA), jadwal konsultasi, pengaturan SLA 24 jam, dan contoh audit log. **Semua data bersifat sintetis, bukan data pribadi nyata.**
+
+### Menjalankan aplikasi
+
+```bash
+php artisan serve
+```
+
+Buka `http://localhost:8000/login`.
+
+## Akun Demo (Data Sintetis)
+
+Semua akun demo memakai password: `password`.
+
+| Peran | Email | Keterangan |
+| --- | --- | --- |
+| Admin | `admin@konsulpa.test` | Masuk melalui `/login` |
+| Dosen | `budi@konsulpa.test`, `siti@konsulpa.test`, `andi@konsulpa.test` | Aktif |
+| Dosen | `rina@konsulpa.test` | Nonaktif (tidak dapat ditugaskan) |
+| Mahasiswa | `ani@konsulpa.test`, `bayu@konsulpa.test`, `citra@konsulpa.test`, `dimas@konsulpa.test`, `eka@konsulpa.test` | NIM `A1D023001`–`A1D023005` |
+
+> Kredensial di atas hanya untuk data sintetis. Jangan dipakai di lingkungan produksi. File `.env` sudah masuk `.gitignore` dan `.env.example` tidak berisi rahasia.
+
+## Cara Menjalankan Tes
+
+```bash
+php artisan test
+```
+
+Saat pengembangan, seluruh **26 tes (129 assertion)** lulus. Rincian skenario dan hasilnya ada di [`docs/hasil-pengujian.md`](docs/hasil-pengujian.md).
+
+## Fitur Admin
+
+1. **Autentikasi & otorisasi**
+   - Login dengan Email/NIM/NIP + password, password di-hash (cast `hashed`), session regenerate.
+   - Rate limiter 5 percobaan / 60 detik per identifier+IP, ditambah middleware `throttle:10,1` pada route.
+   - Middleware `auth` + `role:admin` di semua route `/admin/*`; pengguna non-admin mendapat **403**.
+   - Logout menghapus session dan mencatat audit log.
+2. **Dashboard Admin**
+   - 4 kartu statistik dari database: Total Pengguna, Total Konsultasi, Konsultasi Hari Ini, Tingkat Kepuasan (rata-rata rating 1–5 → persen).
+   - Grafik garis SVG *Statistik Konsultasi* dengan filter 7/30 hari (sumbu Y 0–150 kelipatan 50, area fill teal).
+   - *Aktivitas Terbaru* dengan waktu relatif Bahasa Indonesia.
+   - Banner peringatan SLA jika ada konsultasi terlambat.
+3. **Kelola User**
+   - Tambah/lihat/ubah/hapus user (admin, dosen, mahasiswa), pencarian, filter role/status, pagination.
+   - Validasi email/NIM/NIP unik, password minimal 8 karakter + konfirmasi, role valid.
+   - Perlindungan: tidak dapat menghapus diri sendiri/admin terakhir; user yang punya konsultasi tidak dapat dihapus (konfirmasi modal sebelum hapus).
+4. **Kelola Konsultasi**
+   - Daftar dengan filter status, dosen, rentang tanggal, dan *Terlambat SLA*; pencarian; pagination.
+   - Detail, tambah, ubah, hapus, penugasan/pemindahan dosen aktif.
+   - Alur status tervalidasi: **Menunggu → Diproses → Selesai** (status `Ditolak` dari modul dosen merupakan status akhir).
+   - Menolak penugasan ke dosen nonaktif dan menolak transisi status yang melompati tahap.
+5. **Laporan**
+   - Rekap per periode, status, dan dosen; ringkasan kepuasan; ekspor **CSV** dan **PDF** sesuai filter.
+6. **Pengaturan**
+   - Ubah profil admin, ganti password (verifikasi password saat ini), atur batas SLA (1–168 jam).
+7. **Penanganan kesalahan**
+   - Halaman error 403/404/500 kustom, pesan validasi Bahasa Indonesia (`lang/id/validation.php`), flash message sukses/gagal, `try/catch` + `DB::transaction` pada operasi penting.
+
+## Pemetaan Status dengan Modul yang Sudah Ada
+
+Modul dosen/mahasiswa yang sudah ada menggunakan nilai status internal `pending`, `approved`, `completed`, `rejected`. Agar kompatibel tanpa merusak modul tersebut, modul admin memakai nilai internal yang sama dengan label Indonesia:
+
+| Nilai internal | Label admin | Arti |
+| --- | --- | --- |
+| `pending` | Menunggu | Belum ditugaskan ke dosen |
+| `approved` | Diproses | Sudah ditugaskan ke dosen aktif |
+| `completed` | Selesai | Konsultasi selesai |
+| `rejected` | Ditolak | Ditolak lewat modul dosen (status akhir) |
+
+Kolom tambahan `mahasiswa_id`, `dosen_id`, `rating` pada `consultations` dan `is_active`, `nip` pada `users` ditambahkan lewat migration tanpa menghapus kolom lama (`student_name`, `student_npm`, `consultation_slot_id`, dll.).
+
+## Struktur Penting
+
+```
+app/
+  Http/Controllers/Admin/       # AdminAuthController, DashboardController, UserController,
+                                # ConsultationController, ReportController, SettingController,
+                                # ActivityLogController
+  Http/Middleware/EnsureUserHasRole.php
+  Models/                       # User, Consultation, ActivityLog, Setting, ConsultationSlot
+  Services/                     # ConsultationWorkflowService, ActivityLogger
+  Support/SimplePdf.php         # Generator PDF internal
+database/migrations/            # 4 migration tambahan modul admin
+database/seeders/KonsulPaSeeder.php
+public/css/admin.css            # Design tokens & seluruh gaya login/admin
+public/js/admin.js              # Sidebar, dropdown, toggle password, modal konfirmasi
+public/images/kampus.jpg        # Placeholder foto kampus (dapat diganti)
+resources/views/auth/admin-login.blade.php
+resources/views/layouts/admin.blade.php
+resources/views/admin/          # dashboard, users, consultations, reports, settings, activity
+resources/views/errors/         # 403, 404, 500
+tests/Feature/Admin/            # AuthTest, UserManagementTest, ConsultationWorkflowTest, AdminPagesTest
+docs/                           # arsitektur, ERD, alternatif desain, pengujian, AI, efektivitas
+```
+
+## Dokumentasi
+
+- [`docs/arsitektur.md`](docs/arsitektur.md) — pola MVC, alasan framework, alur request admin (Mermaid).
+- [`docs/erd.md`](docs/erd.md) — ERD dan relasi antar tabel (Mermaid).
+- [`docs/alternatif-desain.md`](docs/alternatif-desain.md) — perbandingan alternatif desain dan alasan pemilihan.
+- [`docs/ukur-efektivitas.md`](docs/ukur-efektivitas.md) — template pengukuran sebelum/sesudah (diisi saat uji pengguna).
+- [`docs/penggunaan-ai.md`](docs/penggunaan-ai.md) — catatan penggunaan AI generatif.
+- [`docs/hasil-pengujian.md`](docs/hasil-pengujian.md) — tabel hasil pengujian otomatis dan skenario.
+
+## Catatan
+
+- Foto gedung kampus di `public/images/kampus.jpg` adalah placeholder yang dibuat secara sintetis. Ganti file tersebut dengan foto kampus asli (rasio lanskap) tanpa perlu mengubah kode. Jika gambar gagal dimuat, panel kiri login tetap menampilkan gradasi navy dan pola gelombang.
+- Modul admin tidak membuat dashboard dosen/mahasiswa. Untuk pengembangan lanjutan, gunakan middleware `role:admin`, `role:dosen`, `role:mahasiswa` yang sudah tersedia.
