@@ -170,7 +170,7 @@
                                     <div class="cell-main">{{ $item->studentName() }}</div>
                                     <div class="cell-sub">{{ $item->studentIdentifier() }}</div>
                                 </td>
-                                <td>{{ $item->lecturer?->name ?? '-' }}</td>
+                                <td>{{ $item->assignedLecturer()?->name ?? '-' }}</td>
                                 <td style="max-width:240px;">{{ $item->topic }}</td>
                                 <td><span class="badge badge-{{ $item->status }}">{{ $item->statusLabel() }}</span></td>
                                 <td>{{ $item->rating ? $item->rating.'/5' : '-' }}</td>

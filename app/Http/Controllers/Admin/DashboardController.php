@@ -34,7 +34,7 @@ class DashboardController extends Controller
         $overdueCount = Consultation::query()->overdue()->count();
         $overdueConsultations = Consultation::query()
             ->overdue()
-            ->with(['student', 'lecturer'])
+            ->with(['student', 'lecturer', 'consultationSlot.lecturer'])
             ->oldest('created_at')
             ->limit(3)
             ->get();

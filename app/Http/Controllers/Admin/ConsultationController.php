@@ -34,7 +34,7 @@ class ConsultationController extends Controller
             'overdue' => $request->boolean('overdue') ? '1' : '',
         ];
 
-        $query = Consultation::query()->with(['student', 'lecturer']);
+        $query = Consultation::query()->with(['student', 'lecturer', 'consultationSlot.lecturer']);
 
         if ($filters['q'] !== '') {
             $keyword = '%'.$filters['q'].'%';
@@ -54,9 +54,9 @@ class ConsultationController extends Controller
         }
 
         if ($filters['dosen'] === 'unassigned') {
-            $query->whereNull('dosen_id');
+            $query->unassignedLecturer();
         } elseif (ctype_digit($filters['dosen'])) {
-            $query->where('dosen_id', (int) $filters['dosen']);
+            $query->assignedToLecturer((int) $filters['dosen']);
         }
 
         if ($filters['date_from'] !== '') {
@@ -137,6 +137,11 @@ class ConsultationController extends Controller
                     'status' => $dosen ? Consultation::STATUS_APPROVED : Consultation::STATUS_PENDING,
                 ]);
 
+                if ($dosen) {
+                    // Selaraskan dengan jadwal dosen yang dibaca web tim (Academic Connect).
+                    $this->workflow->linkLecturerSlot($consultation, $dosen);
+                }
+
                 ActivityLogger::log('consultation.created', "Admin menambahkan konsultasi baru: {$consultation->topic}", $consultation);
 
                 return $consultation;
@@ -155,7 +160,7 @@ class ConsultationController extends Controller
 
     public function show(Consultation $consultation): View
     {
-        $consultation->load(['student', 'lecturer']);
+        $consultation->load(['student', 'lecturer', 'consultationSlot.lecturer']);
         $slaHours = Setting::slaHours();
 
         $activeLecturers = User::query()
@@ -164,19 +169,20 @@ class ConsultationController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Pratinjau beban kerja dosen aktif (konsultasi terbuka: Menunggu + Diproses)
+        // Pratinjau beban kerja dosen aktif (konsultasi terbuka: Menunggu + Diproses),
+        // mencakup penugasan admin maupun jadwal dari web tim.
+        $workload = $this->workflow->workloadCounts($consultation->id);
         $lecturerLoads = User::query()
             ->where('role', User::ROLE_DOSEN)
             ->where('is_active', true)
-            ->withCount([
-                'consultationsAsDosen as open_consultations_count' => function ($query) use ($consultation) {
-                    $query->whereIn('status', [Consultation::STATUS_PENDING, Consultation::STATUS_APPROVED])
-                        ->where('id', '<>', $consultation->id);
-                },
-            ])
-            ->orderBy('open_consultations_count')
-            ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function (User $lecturer) use ($workload) {
+                $lecturer->setAttribute('open_consultations_count', $workload[$lecturer->id] ?? 0);
+
+                return $lecturer;
+            })
+            ->sort(fn (User $a, User $b) => [$a->open_consultations_count, $a->name] <=> [$b->open_consultations_count, $b->name])
+            ->values();
 
         return view('admin.consultations.show', compact(
             'consultation',
@@ -188,7 +194,7 @@ class ConsultationController extends Controller
 
     public function edit(Consultation $consultation): View
     {
-        $consultation->load(['student', 'lecturer']);
+        $consultation->load(['student', 'lecturer', 'consultationSlot.lecturer']);
         $students = User::query()->where('role', User::ROLE_MAHASISWA)->orderBy('name')->get();
 
         return view('admin.consultations.edit', compact('consultation', 'students'));

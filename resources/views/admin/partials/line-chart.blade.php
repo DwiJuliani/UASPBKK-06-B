@@ -37,8 +37,8 @@
 <svg class="chart-svg" viewBox="0 0 {{ $width }} {{ $height }}" role="img" aria-label="Grafik statistik konsultasi">
     <defs>
         <linearGradient id="chartAreaGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2EC4C6" stop-opacity=".30"/>
-            <stop offset="100%" stop-color="#2EC4C6" stop-opacity=".03"/>
+            <stop offset="0%" stop-color="#14B8A6" stop-opacity=".30"/>
+            <stop offset="100%" stop-color="#14B8A6" stop-opacity=".03"/>
         </linearGradient>
     </defs>
 
@@ -46,24 +46,24 @@
     @foreach ($ticks as $tick)
         @php $gy = $padT + $plotH - ($tick / $max) * $plotH; @endphp
         <line x1="{{ $padL }}" y1="{{ $gy }}" x2="{{ $width - $padR }}" y2="{{ $gy }}"
-              stroke="#E8F0F4" stroke-width="1"/>
+              stroke="#E2E8F0" stroke-width="1"/>
         <text x="{{ $padL - 10 }}" y="{{ $gy + 3.5 }}" text-anchor="end"
-              font-size="10.5" fill="#8A9AAB" font-family="Inter, sans-serif">{{ $tick }}</text>
+              font-size="10.5" fill="#64748B" font-family="Inter, sans-serif">{{ $tick }}</text>
     @endforeach
 
     {{-- Area fill & garis --}}
     <path d="{{ $areaPath }}" fill="url(#chartAreaGradient)"/>
-    <polyline points="{{ $linePoints }}" fill="none" stroke="#2EC4C6" stroke-width="2.6"
+    <polyline points="{{ $linePoints }}" fill="none" stroke="#14B8A6" stroke-width="2.6"
               stroke-linecap="round" stroke-linejoin="round"/>
 
     {{-- Titik data + label sumbu X --}}
     @foreach ($points as $point)
         <g>
             <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="4.4" fill="#FFFFFF"
-                    stroke="#2EC4C6" stroke-width="2.6"/>
+                    stroke="#14B8A6" stroke-width="2.6"/>
             <title>{{ $point['label'] }}: {{ $point['value'] }} konsultasi</title>
         </g>
         <text x="{{ $point['x'] }}" y="{{ $height - 10 }}" text-anchor="middle"
-              font-size="10.5" fill="#6B7C8C" font-family="Inter, sans-serif">{{ $point['label'] }}</text>
+              font-size="10.5" fill="#64748B" font-family="Inter, sans-serif">{{ $point['label'] }}</text>
     @endforeach
 </svg>

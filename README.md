@@ -67,7 +67,7 @@ php artisan migrate --seed
 php artisan migrate:fresh --seed
 ```
 
-Seeder `KonsulPaSeeder` membuat 1 admin, 4 dosen (1 nonaktif), 5 mahasiswa, 16 konsultasi dengan berbagai status (termasuk 1 konsultasi `Menunggu` yang melewati SLA), jadwal konsultasi, pengaturan SLA 24 jam, dan contoh audit log. **Semua data bersifat sintetis, bukan data pribadi nyata.**
+Seeder `KonsulPaSeeder` membuat 1 admin, 5 dosen aktif, 5 mahasiswa, 16 konsultasi dengan berbagai status (termasuk 1 konsultasi `Menunggu` yang melewati SLA), jadwal konsultasi, pengaturan SLA 24 jam, dan contoh audit log. **Semua data bersifat sintetis, bukan data pribadi nyata.**
 
 ### Menjalankan aplikasi
 
@@ -75,18 +75,30 @@ Seeder `KonsulPaSeeder` membuat 1 admin, 4 dosen (1 nonaktif), 5 mahasiswa, 16 k
 php artisan serve
 ```
 
-Buka `http://localhost:8000/login`.
+Buka `http://localhost:8000` untuk portal Academic Connect (Mahasiswa/Dosen) atau `http://localhost:8000/admin/login` untuk login Admin KonsulPA.
 
-## Akun Demo (Data Sintetis)
+## Akun Demo & Cara Masuk Admin
 
-Semua akun demo memakai password: `password`.
+- **URL login admin:** `http://127.0.0.1:8000/admin/login` (halaman yang sama juga tersedia di `/login`).
+- **Email admin:** `admin@konsulpa.test`
+- **NIP admin:** `199001012015011001`
+- **Password admin:** `password`
+- Login admin dapat memakai **email atau NIP**. Setelah berhasil, admin diarahkan ke `/admin/dashboard`.
+
+Akun mahasiswa memakai password: `password`. Akun dosen (portal Academic Connect) memakai password: `dosen12345`.
 
 | Peran | Email | Keterangan |
 | --- | --- | --- |
-| Admin | `admin@konsulpa.test` | Masuk melalui `/login` |
-| Dosen | `budi@konsulpa.test`, `siti@konsulpa.test`, `andi@konsulpa.test` | Aktif |
-| Dosen | `rina@konsulpa.test` | Nonaktif (tidak dapat ditugaskan) |
-| Mahasiswa | `ani@konsulpa.test`, `bayu@konsulpa.test`, `citra@konsulpa.test`, `dimas@konsulpa.test`, `eka@konsulpa.test` | NIM `A1D023001`–`A1D023005` |
+| Admin | `admin@konsulpa.test` (NIP `199001012015011001`) | Masuk melalui `/admin/login` atau `/login` |
+| Dosen | `ahmadfauzi@gmail.com`, `rinamarlina@gmail.com`, `budisantoso@gmail.com`, `siti.rahmawati@gmail.com`, `andipratama@gmail.com` | Aktif, masuk melalui `/login/dosen` |
+| Mahasiswa | `ani@konsulpa.test`, `bayu@konsulpa.test`, `citra@konsulpa.test`, `dimas@konsulpa.test`, `eka@konsulpa.test` | NIM `A1D023001`–`A1D023005`, masuk melalui `/login/mahasiswa` |
+
+### Troubleshooting akses admin
+
+- Jika muncul **403 "Akses Ditolak"** padahal ingin masuk admin, berarti browser masih menyimpan sesi Dosen/Mahasiswa. Klik **"Logout & Masuk sebagai Admin"** di halaman 403, atau buka jendela **Incognito/Private** lalu kunjungi `/admin/login`.
+- Halaman 403 menampilkan nama dan role akun yang sedang aktif; tombol **"Kembali ke Dashboard"** mengarah ke dashboard sesuai role tersebut.
+- Jika akun admin hilang/rusak, jalankan ulang seeder: `php artisan db:seed --class=KonsulPaSeeder`.
+- Jika password admin lupa, reset ke `password` (khusus lokal): `php artisan admin:reset-password` atau `php artisan admin:reset-password admin@konsulpa.test`.
 
 > Kredensial di atas hanya untuk data sintetis. Jangan dipakai di lingkungan produksi. File `.env` sudah masuk `.gitignore` dan `.env.example` tidak berisi rahasia.
 
@@ -96,7 +108,7 @@ Semua akun demo memakai password: `password`.
 php artisan test
 ```
 
-Saat pengembangan, seluruh **26 tes (129 assertion)** lulus. Rincian skenario dan hasilnya ada di [`docs/hasil-pengujian.md`](docs/hasil-pengujian.md).
+Saat pengembangan, seluruh **40 tes (237 assertion)** lulus. Rincian skenario dan hasilnya ada di [`docs/hasil-pengujian.md`](docs/hasil-pengujian.md).
 
 ## Fitur Admin
 

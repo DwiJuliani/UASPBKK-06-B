@@ -70,6 +70,41 @@ class Consultation extends Model
         return $this->belongsTo(User::class, 'dosen_id');
     }
 
+    // Dosen efektif: utamakan dosen_id (admin), fallback ke pemilik jadwal
+    // (consultation_slots.lecturer_id) yang dipakai modul Dosen/Mahasiswa.
+    public function assignedLecturer(): ?User
+    {
+        return $this->lecturer ?? $this->consultationSlot?->lecturer;
+    }
+
+    public function assignedLecturerId(): ?int
+    {
+        if ($this->dosen_id !== null) {
+            return (int) $this->dosen_id;
+        }
+
+        $slotLecturerId = $this->consultationSlot?->lecturer_id;
+
+        return $slotLecturerId !== null ? (int) $slotLecturerId : null;
+    }
+
+    public function scopeAssignedToLecturer(Builder $query, int $lecturerId): Builder
+    {
+        return $query->where(function (Builder $sub) use ($lecturerId) {
+            $sub->where('dosen_id', $lecturerId)
+                ->orWhere(function (Builder $fallback) use ($lecturerId) {
+                    $fallback->whereNull('dosen_id')
+                        ->whereHas('consultationSlot', fn (Builder $slot) => $slot->where('lecturer_id', $lecturerId));
+                });
+        });
+    }
+
+    public function scopeUnassignedLecturer(Builder $query): Builder
+    {
+        return $query->whereNull('dosen_id')
+            ->whereDoesntHave('consultationSlot', fn (Builder $slot) => $slot->whereNotNull('lecturer_id'));
+    }
+
     public function scopeOverdue(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PENDING)

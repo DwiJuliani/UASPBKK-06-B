@@ -9,7 +9,6 @@
 </head>
 
 <body class="bg-slate-100 min-h-screen flex items-center justify-center p-5">
-C:\laragon\www\konsultasi-akademik.
     <div class="bg-white w-full max-w-md rounded-2xl shadow-lg p-8">
 
         <h1 class="text-2xl font-bold text-blue-900 text-center">

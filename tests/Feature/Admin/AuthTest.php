@@ -94,6 +94,142 @@ class AuthTest extends TestCase
         $this->get('/admin/dashboard')->assertRedirect('/login');
     }
 
+    public function test_guest_membuka_admin_diarahkan_ke_login_admin(): void
+    {
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+        $this->get(route('admin.login'))->assertOk()
+            ->assertSee('Selamat Datang!')
+            ->assertSee('Admin');
+    }
+
+    public function test_admin_membuka_admin_diarahkan_ke_dashboard(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get('/admin')->assertRedirect(route('admin.dashboard'));
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_admin_dapat_login_menggunakan_nip(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@konsulpa.test',
+            'nip' => '199001012015011001',
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        $response = $this->post('/login', [
+            'identifier' => '199001012015011001',
+            'password' => 'rahasia123',
+        ]);
+
+        $response->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_sesi_non_admin_diganti_saat_login_admin_berhasil(): void
+    {
+        $dosen = User::factory()->dosen()->create();
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@konsulpa.test',
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        $this->actingAs($dosen)->get('/login')->assertOk()
+            ->assertSee('mengganti sesi ini');
+
+        $this->post('/login', [
+            'identifier' => 'admin@konsulpa.test',
+            'password' => 'rahasia123',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_intended_url_admin_dipertahankan_setelah_login(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@konsulpa.test',
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        $this->get('/admin/consultations')->assertRedirect('/login');
+
+        $this->post('/login', [
+            'identifier' => 'admin@konsulpa.test',
+            'password' => 'rahasia123',
+        ])->assertRedirect('/admin/consultations');
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_halaman_403_menampilkan_identitas_dan_tombol_yang_jelas(): void
+    {
+        $dosen = User::factory()->dosen()->create(['name' => 'Budi Santoso']);
+        $mahasiswa = User::factory()->mahasiswa()->create(['name' => 'Ani Lestari']);
+
+        $this->actingAs($dosen)->get('/admin/dashboard')->assertForbidden()
+            ->assertSee('Budi Santoso')
+            ->assertSee('Dosen')
+            ->assertSee('Logout &amp; Masuk sebagai Admin', false)
+            ->assertSee('Kembali ke Beranda')
+            ->assertSee(url('/dosen/dashboard'));
+
+        $this->actingAs($mahasiswa)->get('/admin/dashboard')->assertForbidden()
+            ->assertSee('Ani Lestari')
+            ->assertSee('Mahasiswa')
+            ->assertSee(url('/mahasiswa/dashboard'));
+    }
+
+    public function test_logout_dari_403_lalu_login_admin_menghasilkan_sesi_admin_valid(): void
+    {
+        $dosen = User::factory()->dosen()->create();
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@konsulpa.test',
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        $this->actingAs($dosen)->get('/admin/dashboard')->assertForbidden();
+
+        $this->post('/admin/logout', ['redirect' => 'admin'])
+            ->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+
+        $this->post('/login', [
+            'identifier' => 'admin@konsulpa.test',
+            'password' => 'rahasia123',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+        $this->get(route('admin.dashboard'))->assertOk();
+    }
+
+    public function test_perintah_reset_password_admin_mengembalikan_password_demo(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'email' => 'admin@konsulpa.test',
+            'password' => Hash::make('password-lain'),
+            'is_active' => false,
+        ]);
+
+        $this->artisan('admin:reset-password')->assertSuccessful();
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('password', $admin->password));
+        $this->assertTrue($admin->is_active);
+    }
+
+    public function test_dosen_dan_mahasiswa_tidak_dapat_membuka_area_admin(): void
+    {
+        $dosen = User::factory()->dosen()->create();
+        $mahasiswa = User::factory()->mahasiswa()->create();
+
+        $this->actingAs($dosen)->get('/admin')->assertForbidden();
+        $this->actingAs($dosen)->get('/admin/dashboard')->assertForbidden();
+        $this->actingAs($mahasiswa)->get('/admin')->assertForbidden();
+        $this->actingAs($mahasiswa)->get('/admin/dashboard')->assertForbidden();
+    }
+
     public function test_password_salah_berulang_kena_throttle(): void
     {
         User::factory()->admin()->create([
@@ -124,6 +260,7 @@ class AuthTest extends TestCase
         $dosen = User::factory()->dosen()->create();
 
         foreach ([
+            '/admin',
             '/admin/dashboard',
             '/admin/users',
             '/admin/consultations',

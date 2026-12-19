@@ -106,6 +106,7 @@
                             @php
                                 $isOverdue = $consultation->isOverdue();
                                 $student = $consultation->student;
+                                $assignedLecturer = $consultation->assignedLecturer();
                             @endphp
                             <tr>
                                 <td>
@@ -122,9 +123,9 @@
                                     <div class="cell-sub">#{{ $consultation->id }}</div>
                                 </td>
                                 <td>
-                                    @if ($consultation->lecturer)
-                                        <div class="cell-main">{{ $consultation->lecturer->name }}</div>
-                                        @if (! $consultation->lecturer->is_active)
+                                    @if ($assignedLecturer)
+                                        <div class="cell-main">{{ $assignedLecturer->name }}</div>
+                                        @if (! $assignedLecturer->is_active)
                                             <div class="cell-sub" style="color:var(--danger);">Nonaktif</div>
                                         @endif
                                     @else

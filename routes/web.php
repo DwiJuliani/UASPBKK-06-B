@@ -381,9 +381,17 @@ Route::get('/dosen/profil', function () {
 Route::get('/login', [AdminAuthController::class, 'showLogin'])
     ->name('login');
 
+Route::get('/admin/login', [AdminAuthController::class, 'showLogin'])
+    ->name('admin.login');
+
 Route::post('/login', [AdminAuthController::class, 'login'])
     ->middleware('throttle:10,1')
     ->name('login.submit');
+
+// Pintu masuk /admin yang ramah: tamu ke login, admin ke dashboard,
+// non-admin mendapat 403 yang jelas (bukan loop redirect).
+Route::get('/admin', [AdminAuthController::class, 'entry'])
+    ->name('admin.home');
 
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->middleware('auth')
@@ -393,8 +401,6 @@ Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
 // MODUL ADMIN KonsulPA (dilindungi auth + role:admin)
 // ======================================
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::redirect('/', '/admin/dashboard')->name('home');
-
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Kelola User

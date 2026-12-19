@@ -16,6 +16,10 @@
         <button type="button" class="hamburger" id="hamburgerBtn" aria-label="Toggle sidebar">
             <x-icon name="bars" />
         </button>
+        <div class="topbar-heading">
+            <p class="topbar-eyebrow">Admin Portal</p>
+            <p class="topbar-page-title">@yield('title', 'Dashboard')</p>
+        </div>
     </div>
 
     <div class="topbar-right">

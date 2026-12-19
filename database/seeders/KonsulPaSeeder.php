@@ -11,8 +11,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * Seeder data sintetis KonsulPA (modul Admin).
- * Tidak menggunakan data pribadi nyata. Semua akun demo memakai password: password
+ * Seeder data sintetis KonsulPA (modul Admin) dan akun dosen portal Academic Connect.
+ * Tidak menggunakan data pribadi nyata.
+ * Akun admin/mahasiswa memakai password: password
+ * Akun dosen memakai password: dosen12345
  */
 class KonsulPaSeeder extends Seeder
 {
@@ -32,24 +34,62 @@ class KonsulPaSeeder extends Seeder
         );
 
         $lecturerData = [
-            ['name' => 'Dr. Budi Santoso', 'email' => 'budi@konsulpa.test', 'nip' => '198001012005011001', 'is_active' => true],
-            ['name' => 'Dr. Siti Aminah', 'email' => 'siti@konsulpa.test', 'nip' => '198203152008012002', 'is_active' => true],
-            ['name' => 'Ir. Andi Pratama, M.Kom', 'email' => 'andi@konsulpa.test', 'nip' => '198705202012011003', 'is_active' => true],
-            ['name' => 'Dr. Rina Wijaya', 'email' => 'rina@konsulpa.test', 'nip' => '198109102006042004', 'is_active' => false],
+            ['name' => 'Ahmad Fauzi', 'email' => 'ahmadfauzi@gmail.com', 'nip' => '198501012010011011'],
+            ['name' => 'Rina Marlina', 'email' => 'rinamarlina@gmail.com', 'nip' => '198402022012012012'],
+            ['name' => 'Budi Santoso', 'email' => 'budisantoso@gmail.com', 'nip' => '198001012005011031'],
+            ['name' => 'Siti Rahmawati', 'email' => 'siti.rahmawati@gmail.com', 'nip' => '198203152008012023'],
+            ['name' => 'Andi Pratama', 'email' => 'andipratama@gmail.com', 'nip' => '198705202012011043'],
         ];
 
         $lecturers = [];
         foreach ($lecturerData as $data) {
+            $existing = User::query()->where('email', $data['email'])->first();
+
+            // Nama, gelar, dan NIP yang sudah dimiliki web tim tidak ditimpa.
             $lecturers[$data['email']] = User::updateOrCreate(
                 ['email' => $data['email']],
                 [
-                    'name' => $data['name'],
-                    'password' => 'password',
+                    'name' => filled($existing?->name) ? $existing->name : $data['name'],
+                    'password' => 'dosen12345',
                     'role' => User::ROLE_DOSEN,
-                    'nip' => $data['nip'],
-                    'is_active' => $data['is_active'],
+                    'nip' => filled($existing?->nip) ? $existing->nip : $data['nip'],
+                    'is_active' => true,
                 ],
             );
+        }
+
+        // Bersihkan akun dosen demo lama modul admin (@konsulpa.test) dengan
+        // memindahkan keterkaitan jadwal/konsultasi ke akun baru, lalu hapus.
+        $legacyMap = [
+            'budi@konsulpa.test' => 'budisantoso@gmail.com',
+            'siti@konsulpa.test' => 'siti.rahmawati@gmail.com',
+            'andi@konsulpa.test' => 'andipratama@gmail.com',
+            'rina@konsulpa.test' => 'rinamarlina@gmail.com',
+        ];
+
+        foreach ($legacyMap as $legacyEmail => $replacementEmail) {
+            $legacy = User::query()->where('email', $legacyEmail)->first();
+            $replacement = $lecturers[$replacementEmail] ?? null;
+
+            if (! $legacy || ! $replacement || $legacy->id === $replacement->id) {
+                continue;
+            }
+
+            $slotIds = ConsultationSlot::query()->where('lecturer_id', $legacy->id)->pluck('id');
+
+            if ($slotIds->isNotEmpty()) {
+                ConsultationSlot::query()->whereIn('id', $slotIds)->update([
+                    'lecturer_id' => $replacement->id,
+                    'lecturer_name' => $replacement->name,
+                ]);
+                Consultation::query()
+                    ->whereIn('consultation_slot_id', $slotIds)
+                    ->whereNull('dosen_id')
+                    ->update(['dosen_id' => $replacement->id]);
+            }
+
+            Consultation::query()->where('dosen_id', $legacy->id)->update(['dosen_id' => $replacement->id]);
+            $legacy->delete();
         }
 
         $studentData = [
@@ -77,9 +117,11 @@ class KonsulPaSeeder extends Seeder
         // Jadwal konsultasi untuk dosen aktif (tetap kompatibel dengan modul dosen)
         $slots = [];
         $slotTimes = [
-            ['budi@konsulpa.test', '09:00:00', '10:00:00', 'Ruang Dosen 1'],
-            ['siti@konsulpa.test', '10:00:00', '11:00:00', 'Ruang Dosen 2'],
-            ['andi@konsulpa.test', '13:00:00', '14:00:00', 'Lab Informatika'],
+            ['ahmadfauzi@gmail.com', '08:00:00', '09:00:00', 'Ruang Dosen 4'],
+            ['rinamarlina@gmail.com', '11:00:00', '12:00:00', 'Ruang Dosen 3'],
+            ['budisantoso@gmail.com', '09:00:00', '10:00:00', 'Ruang Dosen 1'],
+            ['siti.rahmawati@gmail.com', '10:00:00', '11:00:00', 'Ruang Dosen 2'],
+            ['andipratama@gmail.com', '13:00:00', '14:00:00', 'Lab Informatika'],
         ];
         foreach ($slotTimes as [$email, $start, $end, $location]) {
             $lecturer = $lecturers[$email];
@@ -105,20 +147,20 @@ class KonsulPaSeeder extends Seeder
                 // [npm, email dosen/null, topik, status, rating, jam yang lalu]
                 ['A1D023001', null, 'Bimbingan skripsi bab 3', Consultation::STATUS_PENDING, null, 30],
                 ['A1D023002', null, 'Konsultasi mata kuliah Pemrograman Berbasis Kerangka Kerja', Consultation::STATUS_PENDING, null, 0.33],
-                ['A1D023003', 'budi@konsulpa.test', 'Revisi proposal proyek akhir', Consultation::STATUS_APPROVED, null, 2],
-                ['A1D023004', 'siti@konsulpa.test', 'Konsultasi magang industri', Consultation::STATUS_APPROVED, null, 4],
-                ['A1D023005', 'budi@konsulpa.test', 'Diskusi topik skripsi', Consultation::STATUS_COMPLETED, 5, 6],
-                ['A1D023001', 'siti@konsulpa.test', 'Konsultasi KRS semester depan', Consultation::STATUS_APPROVED, null, 9],
-                ['A1D023002', 'andi@konsulpa.test', 'Bimbingan tugas besar basis data', Consultation::STATUS_COMPLETED, 4, 24],
-                ['A1D023003', 'siti@konsulpa.test', 'Konsultasi judul skripsi', Consultation::STATUS_COMPLETED, 5, 48],
-                ['A1D023004', 'andi@konsulpa.test', 'Konsultasi di luar jam bimbingan', Consultation::STATUS_REJECTED, null, 52],
-                ['A1D023005', 'budi@konsulpa.test', 'Konsultasi metodologi penelitian', Consultation::STATUS_COMPLETED, 5, 72],
-                ['A1D023001', 'siti@konsulpa.test', 'Bimbingan bab 1', Consultation::STATUS_COMPLETED, 4, 96],
-                ['A1D023002', 'andi@konsulpa.test', 'Konsultasi data mining', Consultation::STATUS_APPROVED, null, 120],
-                ['A1D023003', 'budi@konsulpa.test', 'Review jurnal', Consultation::STATUS_COMPLETED, 5, 144],
-                ['A1D023004', 'siti@konsulpa.test', 'Bimbingan KKN', Consultation::STATUS_COMPLETED, 4, 192],
+                ['A1D023003', 'budisantoso@gmail.com', 'Revisi proposal proyek akhir', Consultation::STATUS_APPROVED, null, 2],
+                ['A1D023004', 'siti.rahmawati@gmail.com', 'Konsultasi magang industri', Consultation::STATUS_APPROVED, null, 4],
+                ['A1D023005', 'andipratama@gmail.com', 'Diskusi topik skripsi', Consultation::STATUS_COMPLETED, 5, 6],
+                ['A1D023001', 'ahmadfauzi@gmail.com', 'Konsultasi KRS semester depan', Consultation::STATUS_APPROVED, null, 9],
+                ['A1D023002', 'rinamarlina@gmail.com', 'Bimbingan tugas besar basis data', Consultation::STATUS_COMPLETED, 4, 24],
+                ['A1D023003', 'siti.rahmawati@gmail.com', 'Konsultasi judul skripsi', Consultation::STATUS_COMPLETED, 5, 48],
+                ['A1D023004', 'andipratama@gmail.com', 'Konsultasi di luar jam bimbingan', Consultation::STATUS_REJECTED, null, 52],
+                ['A1D023005', 'budisantoso@gmail.com', 'Konsultasi metodologi penelitian', Consultation::STATUS_COMPLETED, 5, 72],
+                ['A1D023001', 'ahmadfauzi@gmail.com', 'Bimbingan bab 1', Consultation::STATUS_COMPLETED, 4, 96],
+                ['A1D023002', 'andipratama@gmail.com', 'Konsultasi data mining', Consultation::STATUS_APPROVED, null, 120],
+                ['A1D023003', 'budisantoso@gmail.com', 'Review jurnal', Consultation::STATUS_COMPLETED, 5, 144],
+                ['A1D023004', 'rinamarlina@gmail.com', 'Bimbingan KKN', Consultation::STATUS_COMPLETED, 4, 192],
                 ['A1D023005', null, 'Konsultasi di luar topik', Consultation::STATUS_REJECTED, null, 216],
-                ['A1D023001', 'andi@konsulpa.test', 'Konsultasi struktur data', Consultation::STATUS_COMPLETED, 4, 288],
+                ['A1D023001', 'siti.rahmawati@gmail.com', 'Konsultasi struktur data', Consultation::STATUS_COMPLETED, 4, 288],
             ];
 
             foreach ($seedConsultations as [$npm, $dosenEmail, $topic, $status, $rating, $hoursAgo]) {

@@ -21,7 +21,9 @@ class ReportController extends Controller
     {
         $filters = $this->filters($request);
         $query = $this->filteredQuery($filters);
-        $rows = (clone $query)->get(['status', 'dosen_id', 'rating']);
+        $rows = (clone $query)
+            ->with('consultationSlot')
+            ->get(['id', 'status', 'dosen_id', 'consultation_slot_id', 'rating']);
 
         $byStatus = array_fill_keys(array_keys(Consultation::STATUS_LABELS), 0);
         $dosenMap = [];
@@ -29,10 +31,11 @@ class ReportController extends Controller
         foreach ($rows as $row) {
             $byStatus[$row->status] = ($byStatus[$row->status] ?? 0) + 1;
 
-            $key = $row->dosen_id ? (string) $row->dosen_id : 'unassigned';
+            $lecturerId = $row->assignedLecturerId();
+            $key = $lecturerId ? (string) $lecturerId : 'unassigned';
             if (! isset($dosenMap[$key])) {
                 $dosenMap[$key] = [
-                    'id' => $row->dosen_id,
+                    'id' => $lecturerId,
                     'counts' => array_fill_keys(array_keys(Consultation::STATUS_LABELS), 0),
                     'total' => 0,
                 ];
@@ -53,7 +56,11 @@ class ReportController extends Controller
         $avgRating = $rows->whereNotNull('rating')->avg('rating');
         $satisfaction = $avgRating ? (int) round(($avgRating / 5) * 100) : 0;
 
-        $consultations = (clone $query)->latest()->paginate(15)->withQueryString();
+        $consultations = (clone $query)
+            ->with(['student', 'lecturer', 'consultationSlot.lecturer'])
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
         $lecturers = User::query()->where('role', User::ROLE_DOSEN)->orderBy('name')->get();
 
         return view('admin.reports.index', compact(
@@ -76,7 +83,7 @@ class ReportController extends Controller
         try {
             $filters = $this->filters($request);
             $consultations = $this->filteredQuery($filters)
-                ->with(['student', 'lecturer'])
+                ->with(['student', 'lecturer', 'consultationSlot.lecturer'])
                 ->latest()
                 ->get();
 
@@ -87,7 +94,7 @@ class ReportController extends Controller
                     $c->created_at?->locale('id')->translatedFormat('d-m-Y H:i') ?? '-',
                     $c->studentName(),
                     $c->studentIdentifier(),
-                    $c->lecturer?->name ?? '-',
+                    $c->assignedLecturer()?->name ?? '-',
                     $c->topic,
                     $c->statusLabel(),
                     $c->rating ? $c->rating.'/5' : '-',
@@ -168,9 +175,9 @@ class ReportController extends Controller
         }
 
         if ($filters['dosen_id'] === 'unassigned') {
-            $query->whereNull('dosen_id');
+            $query->unassignedLecturer();
         } elseif (ctype_digit($filters['dosen_id'])) {
-            $query->where('dosen_id', (int) $filters['dosen_id']);
+            $query->assignedToLecturer((int) $filters['dosen_id']);
         }
 
         return $query;

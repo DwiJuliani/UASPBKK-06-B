@@ -171,6 +171,7 @@
             <!-- FOOTER -->
             <p class="text-center text-xs text-slate-400 mt-7">
                 © {{ date('Y') }} Academic Connect · Academic Consultation Platform
+                · <a href="{{ route('admin.login') }}" class="hover:text-blue-700">Login Admin</a>
             </p>
 
         </div>

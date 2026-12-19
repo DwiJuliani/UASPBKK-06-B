@@ -17,12 +17,6 @@
             @include('admin.partials.topbar')
 
             <main class="admin-main">
-                {{-- Dekorasi gelombang teal di sudut kanan bawah area konten --}}
-                <svg class="content-wave" viewBox="0 0 500 260" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M500,40 C360,20 300,120 190,105 C100,92 40,150 0,220 L0,260 L500,260 Z" fill="currentColor"/>
-                    <path d="M500,110 C390,90 330,170 230,160 C140,150 70,200 20,260 L500,260 Z" fill="currentColor" opacity=".65"/>
-                </svg>
-
                 <div class="admin-content">
                     @if (session('success'))
                         <div class="alert alert-success" role="status">

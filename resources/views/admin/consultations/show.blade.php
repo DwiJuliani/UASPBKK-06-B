@@ -5,7 +5,7 @@
 @section('content')
     @php
         $isOverdue = $consultation->isOverdue();
-        $lecturer = $consultation->lecturer;
+        $lecturer = $consultation->assignedLecturer();
         $canAssign = in_array($consultation->status, [
             \App\Models\Consultation::STATUS_PENDING,
             \App\Models\Consultation::STATUS_APPROVED,
@@ -197,7 +197,7 @@
                             </form>
                         @endforeach
 
-                        @if ($consultation->status === \App\Models\Consultation::STATUS_PENDING && ! $consultation->dosen_id)
+                        @if ($consultation->status === \App\Models\Consultation::STATUS_PENDING && ! $consultation->assignedLecturerId())
                             <div class="form-hint">Status Menunggu baru dapat menjadi Diproses setelah dosen ditugaskan.</div>
                         @endif
                     @endif

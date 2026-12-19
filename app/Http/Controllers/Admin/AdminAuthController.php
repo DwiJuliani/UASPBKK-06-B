@@ -23,7 +23,22 @@ class AdminAuthController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
+        // Non-admin tetap boleh melihat form; login admin yang berhasil akan
+        // mengganti sesi lama (lihat login()).
         return view('auth.admin-login');
+    }
+
+    public function entry(): RedirectResponse
+    {
+        if (! Auth::check()) {
+            return redirect()->route('admin.login');
+        }
+
+        if (Auth::user()->isAdmin()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        abort(403, 'Anda tidak memiliki akses ke area admin.');
     }
 
     /**
@@ -71,6 +86,9 @@ class AdminAuthController extends Controller
             }
 
             RateLimiter::clear($throttleKey);
+
+            // Ganti sesi lama (mis. dosen/mahasiswa) dengan sesi admin baru.
+            Auth::logout();
             Auth::login($user);
             $request->session()->regenerate();
 
@@ -85,7 +103,7 @@ class AdminAuthController extends Controller
             ]);
         }
 
-        return redirect()->intended(route('admin.dashboard'));
+        return $this->redirectAfterLogin($request);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -96,6 +114,30 @@ class AdminAuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('success', 'Anda berhasil keluar.');
+        $target = $request->input('redirect') === 'admin'
+            ? route('admin.login')
+            : route('login');
+
+        return redirect()->to($target)->with('success', 'Anda berhasil keluar.');
+    }
+
+    /**
+     * Hanya terima intended URL di area admin agar admin tidak terlempar ke
+     * dashboard dosen/mahasiswa atau kembali ke halaman login.
+     */
+    private function redirectAfterLogin(Request $request): RedirectResponse
+    {
+        $intended = $request->session()->pull('url.intended');
+
+        if (is_string($intended) && $intended !== '') {
+            $path = trim((string) parse_url($intended, PHP_URL_PATH), '/');
+
+            $isAdminPath = $path === 'admin' || str_starts_with($path, 'admin/');
+            if ($isAdminPath && $path !== 'admin/login') {
+                return redirect()->to($intended);
+            }
+        }
+
+        return redirect()->route('admin.dashboard');
     }
 }

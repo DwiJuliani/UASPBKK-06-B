@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Consultation;
+use App\Models\ConsultationSlot;
 use App\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -20,23 +21,101 @@ class ConsultationWorkflowService
      */
     public function leastLoadedLecturer(?int $excludeConsultationId = null): ?User
     {
-        return User::query()
+        $lecturers = User::query()
             ->where('role', User::ROLE_DOSEN)
             ->where('is_active', true)
-            ->withCount([
-                'consultationsAsDosen as open_consultations_count' => function ($query) use ($excludeConsultationId) {
-                    $query->whereIn('status', [
-                        Consultation::STATUS_PENDING,
-                        Consultation::STATUS_APPROVED,
-                    ]);
-                    if ($excludeConsultationId) {
-                        $query->where('id', '<>', $excludeConsultationId);
-                    }
-                },
-            ])
-            ->orderBy('open_consultations_count')
             ->orderBy('id')
+            ->get();
+
+        if ($lecturers->isEmpty()) {
+            return null;
+        }
+
+        $counts = $this->workloadCounts($excludeConsultationId);
+
+        return $lecturers
+            ->sort(fn (User $a, User $b) => [$counts[$a->id] ?? 0, $a->id] <=> [$counts[$b->id] ?? 0, $b->id])
             ->first();
+    }
+
+    /**
+     * Jumlah konsultasi terbuka (Menunggu + Diproses) per dosen.
+     * Menghitung penugasan admin (dosen_id) maupun kepemilikan jadwal
+     * (consultation_slots.lecturer_id) dari modul Dosen/Mahasiswa.
+     *
+     * @return array<int, int>
+     */
+    public function workloadCounts(?int $excludeConsultationId = null): array
+    {
+        $open = Consultation::query()
+            ->open()
+            ->when($excludeConsultationId, fn ($query) => $query->whereKeyNot($excludeConsultationId))
+            ->with('consultationSlot')
+            ->get(['id', 'dosen_id', 'consultation_slot_id', 'status']);
+
+        $counts = [];
+        foreach ($open as $consultation) {
+            $lecturerId = $consultation->assignedLecturerId();
+            if ($lecturerId) {
+                $counts[$lecturerId] = ($counts[$lecturerId] ?? 0) + 1;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Menyelaraskan tautan dosen dengan struktur web tim (Academic Connect):
+     * jadwal pada consultation_slots.lecturer_id. Bila konsultasi belum punya
+     * jadwal, dibuat jadwal tersembunyi agar tampil di dashboard dosen tanpa
+     * mengganggu daftar jadwal aktif mahasiswa.
+     */
+    public function linkLecturerSlot(Consultation $consultation, User $lecturer): Consultation
+    {
+        $slot = $consultation->consultationSlot;
+
+        if ($slot) {
+            $previousLecturerId = $slot->lecturer_id;
+
+            $slot->update([
+                'lecturer_id' => $lecturer->id,
+                'lecturer_name' => $lecturer->name,
+            ]);
+
+            if ((int) $previousLecturerId !== (int) $lecturer->id) {
+                Consultation::query()
+                    ->where('consultation_slot_id', $slot->id)
+                    ->where(function ($query) use ($previousLecturerId) {
+                        $query->whereNull('dosen_id');
+                        if ($previousLecturerId) {
+                            $query->orWhere('dosen_id', $previousLecturerId);
+                        }
+                    })
+                    ->update(['dosen_id' => $lecturer->id]);
+            }
+
+            $consultation->setRelation('consultationSlot', $slot->load('lecturer'));
+
+            return $consultation;
+        }
+
+        $slot = ConsultationSlot::create([
+            'lecturer_id' => $lecturer->id,
+            'lecturer_name' => $lecturer->name,
+            'consultation_date' => ($consultation->created_at ?? now())->toDateString(),
+            'start_time' => '00:00:00',
+            'end_time' => '00:00:00',
+            'location' => 'Konsultasi Akademik',
+            'quota' => 1,
+            'remaining_quota' => 0,
+            'is_active' => false,
+        ]);
+
+        $consultation->consultation_slot_id = $slot->id;
+        $consultation->save();
+        $consultation->setRelation('consultationSlot', $slot->load('lecturer'));
+
+        return $consultation;
     }
 
     /**
@@ -61,13 +140,15 @@ class ConsultationWorkflowService
             }
 
             $wasPending = $locked->status === Consultation::STATUS_PENDING;
-            $previousDosenId = $locked->dosen_id;
+            $previousDosenId = $locked->assignedLecturerId();
 
             $locked->dosen_id = $lecturer->id;
             if ($wasPending) {
                 $locked->status = Consultation::STATUS_APPROVED;
             }
             $locked->save();
+
+            $this->linkLecturerSlot($locked, $lecturer);
 
             if ($auto) {
                 ActivityLogger::log(
@@ -137,13 +218,20 @@ class ConsultationWorkflowService
             }
 
             if ($targetStatus === Consultation::STATUS_APPROVED) {
-                if (! $locked->dosen_id) {
+                $lecturerId = $locked->assignedLecturerId();
+
+                if (! $lecturerId) {
                     throw new DomainException('Konsultasi belum memiliki dosen. Tugaskan dosen terlebih dahulu.');
                 }
 
-                $lecturer = User::query()->find($locked->dosen_id);
+                $lecturer = User::query()->find($lecturerId);
                 if (! $lecturer || $lecturer->role !== User::ROLE_DOSEN || ! $lecturer->is_active) {
                     throw new DomainException('Dosen yang ditugaskan nonaktif. Pindahkan ke dosen aktif terlebih dahulu.');
+                }
+
+                // Selaraskan kolom admin dengan pemilik jadwal dari web tim.
+                if (! $locked->dosen_id) {
+                    $locked->dosen_id = $lecturer->id;
                 }
             }
 
