@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Admin\AdminAuthController;
 use App\Models\Consultation;
 use App\Models\ConsultationSlot;
 
@@ -367,3 +368,17 @@ Route::get('/dosen/profil', function () {
     return view('dosen.profil', compact('user'));
 
 })->name('dosen.profil');
+
+// ======================================
+// AUTENTIKASI ADMIN (KonsulPA)
+// ======================================
+Route::get('/login', [AdminAuthController::class, 'showLogin'])
+    ->name('login');
+
+Route::post('/login', [AdminAuthController::class, 'login'])
+    ->middleware('throttle:10,1')
+    ->name('login.submit');
+
+Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('admin.logout');
