@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\ConsultationController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\UserController;
 use App\Models\Consultation;
 use App\Models\ConsultationSlot;
 
@@ -382,3 +388,46 @@ Route::post('/login', [AdminAuthController::class, 'login'])
 Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->middleware('auth')
     ->name('admin.logout');
+
+// ======================================
+// MODUL ADMIN KonsulPA (dilindungi auth + role:admin)
+// ======================================
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::redirect('/', '/admin/dashboard')->name('home');
+
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Kelola User
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Kelola Konsultasi + penugasan + transisi status
+    Route::get('/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
+    Route::post('/consultations/auto-assign-all', [ConsultationController::class, 'autoAssignAll'])->name('consultations.auto-assign-all');
+    Route::get('/consultations/create', [ConsultationController::class, 'create'])->name('consultations.create');
+    Route::post('/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
+    Route::get('/consultations/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');
+    Route::get('/consultations/{consultation}/edit', [ConsultationController::class, 'edit'])->name('consultations.edit');
+    Route::put('/consultations/{consultation}', [ConsultationController::class, 'update'])->name('consultations.update');
+    Route::delete('/consultations/{consultation}', [ConsultationController::class, 'destroy'])->name('consultations.destroy');
+    Route::post('/consultations/{consultation}/assign', [ConsultationController::class, 'assign'])->name('consultations.assign');
+    Route::post('/consultations/{consultation}/auto-assign', [ConsultationController::class, 'autoAssign'])->name('consultations.auto-assign');
+    Route::post('/consultations/{consultation}/transition', [ConsultationController::class, 'transition'])->name('consultations.transition');
+
+    // Laporan
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+
+    // Pengaturan
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile');
+    Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.password');
+    Route::put('/settings/sla', [SettingController::class, 'updateSla'])->name('settings.sla');
+
+    // Audit log
+    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity.index');
+});
