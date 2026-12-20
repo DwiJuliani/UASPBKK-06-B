@@ -89,9 +89,9 @@ Akun mahasiswa memakai password: `password`. Akun dosen (portal Academic Connect
 
 | Peran | Email | Keterangan |
 | --- | --- | --- |
-| Admin | `admin@konsulpa.test` (NIP `199001012015011001`) | Masuk melalui `/admin/login` atau `/login` |
+| Admin | `admin@konsulpa.test` | Masuk melalui `/admin/login` atau `/login` |
 | Dosen | `ahmadfauzi@gmail.com`, `rinamarlina@gmail.com`, `budisantoso@gmail.com`, `siti.rahmawati@gmail.com`, `andipratama@gmail.com` | Aktif, masuk melalui `/login/dosen` |
-| Mahasiswa | `ani@konsulpa.test`, `bayu@konsulpa.test`, `citra@konsulpa.test`, `dimas@konsulpa.test`, `eka@konsulpa.test` | NIM `A1D023001`–`A1D023005`, masuk melalui `/login/mahasiswa` |
+| Mahasiswa | `nama disesuaikan` | NIM `disesuaikan`, masuk melalui `/login/mahasiswa` |
 
 ### Troubleshooting akses admin
 
