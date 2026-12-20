@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ConsultationController;
@@ -13,33 +15,54 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
+
 use App\Models\Consultation;
 use App\Models\ConsultationSlot;
 
+
+// ======================================
 // HALAMAN AWAL
+// ======================================
+
 Route::get('/', function () {
     return view('auth.login');
 });
 
-// PILIHAN LOGIN MAHASISWA DAN DOSEN
+
+// ======================================
+// LOGIN MAHASISWA DAN DOSEN
+// ======================================
+
 Route::get('/login/mahasiswa', [AuthController::class, 'showStudentLogin'])
     ->name('login.mahasiswa');
 
 Route::get('/login/dosen', [AuthController::class, 'showLecturerLogin'])
     ->name('login.dosen');
 
+
+// ======================================
 // REGISTRASI MAHASISWA
+// ======================================
+
 Route::get('/register/mahasiswa', [AuthController::class, 'showRegister'])
     ->name('register.mahasiswa.form');
 
 Route::post('/register/mahasiswa', [AuthController::class, 'register'])
     ->name('register.mahasiswa');
 
+
+// ======================================
 // PROSES LOGIN
+// ======================================
+
 Route::post('/login/proses', [AuthController::class, 'login'])
     ->name('login.proses');
 
+
+// ======================================
 // LOGOUT
+// ======================================
+
 Route::post('/logout', [AuthController::class, 'logout'])
     ->name('logout');
 
@@ -79,7 +102,7 @@ Route::get('/mahasiswa/profil', function () {
 
 
 // ======================================
-// FORM PENGAJUAN KONSULTASI
+// FORM PENGAJUAN KONSULTASI MAHASISWA
 // ======================================
 
 Route::get('/mahasiswa/ajukan-konsultasi', function () {
@@ -88,7 +111,7 @@ Route::get('/mahasiswa/ajukan-konsultasi', function () {
         return redirect('/');
     }
 
-    // Mengambil jadwal aktif dan dosen yang terhubung
+    // Mengambil jadwal aktif yang masih tersedia
     $slots = ConsultationSlot::with('lecturer')
         ->where('is_active', true)
         ->where('remaining_quota', '>', 0)
@@ -96,25 +119,27 @@ Route::get('/mahasiswa/ajukan-konsultasi', function () {
         ->whereHas('lecturer', function ($query) {
             $query->where('role', 'dosen');
         })
-        ->orderBy('consultation_date')
-        ->orderBy('start_time')
+        ->orderBy('consultation_date', 'asc')
+        ->orderBy('start_time', 'asc')
         ->get();
 
     // Mengambil nama dosen tanpa duplikasi
-    $lecturers = $slots->pluck('lecturer_name')
+    $lecturers = $slots
+        ->pluck('lecturer_name')
+        ->filter()
         ->unique()
         ->values();
 
-    return view('mahasiswa.ajukan-konsultasi', compact(
-        'slots',
-        'lecturers'
-    ));
+    return view('mahasiswa.ajukan-konsultasi', [
+        'slots' => $slots,
+        'lecturers' => $lecturers
+    ]);
 
 })->name('mahasiswa.ajukan-konsultasi');
 
 
 // ======================================
-// PROSES PENGAJUAN KONSULTASI
+// PROSES PENGAJUAN KONSULTASI MAHASISWA
 // ======================================
 
 Route::post('/mahasiswa/ajukan-konsultasi', function (Request $request) {
@@ -125,7 +150,6 @@ Route::post('/mahasiswa/ajukan-konsultasi', function (Request $request) {
 
     $validated = $request->validate([
         'lecturer_name' => 'required|string|max:255',
-        'major' => 'required|string|max:255',
         'consultation_slot_id' => 'required|exists:consultation_slots,id',
         'topic' => 'required|string|max:255',
         'description' => 'required|string|max:2000',
@@ -138,9 +162,9 @@ Route::post('/mahasiswa/ajukan-konsultasi', function (Request $request) {
             ->lockForUpdate()
             ->firstOrFail();
 
-        // Memastikan jadwal terhubung dengan akun dosen
         $slot->load('lecturer');
 
+        // Memastikan jadwal masih tersedia
         if (
             !$slot->is_active ||
             $slot->remaining_quota < 1 ||
@@ -160,7 +184,6 @@ Route::post('/mahasiswa/ajukan-konsultasi', function (Request $request) {
             'consultation_slot_id' => $slot->id,
             'student_name' => auth()->user()->name,
             'student_npm' => auth()->user()->npm,
-            'major' => $validated['major'],
             'topic' => $validated['topic'],
             'description' => $validated['description'],
             'status' => 'pending',
@@ -198,10 +221,9 @@ Route::get('/mahasiswa/riwayat-konsultasi', function () {
 
 
 // ======================================
-// DASHBOARD PENGAJUAN DOSEN
+// DASHBOARD DOSEN
 // ======================================
 
-// DASHBOARD DOSEN
 Route::get('/dosen/dashboard', function () {
 
     if (!auth()->check() || auth()->user()->role !== 'dosen') {
@@ -231,13 +253,17 @@ Route::get('/dosen/dashboard', function () {
 
 })->name('dosen.dashboard');
 
+
+// ======================================
+// PENGAJUAN KONSULTASI DOSEN
+// ======================================
+
 Route::get('/dosen/pengajuan-konsultasi', function () {
 
     if (!auth()->check() || auth()->user()->role !== 'dosen') {
         return redirect('/');
     }
 
-    // Hanya mengambil pengajuan untuk dosen yang sedang login
     $consultations = Consultation::with('consultationSlot')
         ->whereHas('consultationSlot', function ($query) {
             $query->where('lecturer_id', auth()->id());
@@ -262,7 +288,6 @@ Route::post('/dosen/konsultasi/{id}/approve', function ($id) {
 
     DB::transaction(function () use ($id) {
 
-        // Dosen hanya dapat memproses pengajuan miliknya
         $consultation = Consultation::whereHas('consultationSlot', function ($query) {
             $query->where('lecturer_id', auth()->id());
         })
@@ -304,7 +329,6 @@ Route::post('/dosen/konsultasi/{id}/reject', function (Request $request, $id) {
 
     DB::transaction(function () use ($id, $validated) {
 
-        // Memastikan pengajuan memang milik dosen yang login
         $consultation = Consultation::whereHas('consultationSlot', function ($query) {
             $query->where('lecturer_id', auth()->id());
         })
@@ -342,7 +366,10 @@ Route::post('/dosen/konsultasi/{id}/reject', function (Request $request, $id) {
 })->name('dosen.konsultasi.reject');
 
 
+// ======================================
 // RIWAYAT KONSULTASI DOSEN
+// ======================================
+
 Route::get('/dosen/riwayat', function () {
 
     if (!auth()->check() || auth()->user()->role !== 'dosen') {
@@ -362,7 +389,10 @@ Route::get('/dosen/riwayat', function () {
 })->name('dosen.riwayat');
 
 
+// ======================================
 // PROFIL DOSEN
+// ======================================
+
 Route::get('/dosen/profil', function () {
 
     if (!auth()->check() || auth()->user()->role !== 'dosen') {
@@ -375,9 +405,41 @@ Route::get('/dosen/profil', function () {
 
 })->name('dosen.profil');
 
+
 // ======================================
-// AUTENTIKASI ADMIN (KonsulPA)
+// KELOLA JADWAL DOSEN
 // ======================================
+
+Route::middleware(['auth', 'role:dosen'])
+    ->prefix('dosen')
+    ->name('dosen.')
+    ->group(function () {
+
+        Route::get('/jadwal', [ScheduleController::class, 'dosenIndex'])
+            ->name('schedules.index');
+
+        Route::get('/jadwal/create', [ScheduleController::class, 'dosenCreate'])
+            ->name('schedules.create');
+
+        Route::post('/jadwal', [ScheduleController::class, 'dosenStore'])
+            ->name('schedules.store');
+
+        Route::get('/jadwal/{schedule}/edit', [ScheduleController::class, 'dosenEdit'])
+            ->name('schedules.edit');
+
+        Route::put('/jadwal/{schedule}', [ScheduleController::class, 'dosenUpdate'])
+            ->name('schedules.update');
+
+        Route::delete('/jadwal/{schedule}', [ScheduleController::class, 'dosenDestroy'])
+            ->name('schedules.destroy');
+
+    });
+
+
+// ======================================
+// AUTENTIKASI ADMIN
+// ======================================
+
 Route::get('/login', [AdminAuthController::class, 'showLogin'])
     ->name('login');
 
@@ -388,8 +450,6 @@ Route::post('/login', [AdminAuthController::class, 'login'])
     ->middleware('throttle:10,1')
     ->name('login.submit');
 
-// Pintu masuk /admin yang ramah: tamu ke login, admin ke dashboard,
-// non-admin mendapat 403 yang jelas (bukan loop redirect).
 Route::get('/admin', [AdminAuthController::class, 'entry'])
     ->name('admin.home');
 
@@ -397,43 +457,138 @@ Route::post('/admin/logout', [AdminAuthController::class, 'logout'])
     ->middleware('auth')
     ->name('admin.logout');
 
+
 // ======================================
-// MODUL ADMIN KonsulPA (dilindungi auth + role:admin)
+// MODUL ADMIN
 // ======================================
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Kelola User
-    Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
-    Route::post('/users', [UserController::class, 'store'])->name('users.store');
-    Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
-    Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
-    Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
 
-    // Kelola Konsultasi + penugasan + transisi status
-    Route::get('/consultations', [ConsultationController::class, 'index'])->name('consultations.index');
-    Route::post('/consultations/auto-assign-all', [ConsultationController::class, 'autoAssignAll'])->name('consultations.auto-assign-all');
-    Route::get('/consultations/create', [ConsultationController::class, 'create'])->name('consultations.create');
-    Route::post('/consultations', [ConsultationController::class, 'store'])->name('consultations.store');
-    Route::get('/consultations/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');
-    Route::get('/consultations/{consultation}/edit', [ConsultationController::class, 'edit'])->name('consultations.edit');
-    Route::put('/consultations/{consultation}', [ConsultationController::class, 'update'])->name('consultations.update');
-    Route::delete('/consultations/{consultation}', [ConsultationController::class, 'destroy'])->name('consultations.destroy');
-    Route::post('/consultations/{consultation}/assign', [ConsultationController::class, 'assign'])->name('consultations.assign');
-    Route::post('/consultations/{consultation}/auto-assign', [ConsultationController::class, 'autoAssign'])->name('consultations.auto-assign');
-    Route::post('/consultations/{consultation}/transition', [ConsultationController::class, 'transition'])->name('consultations.transition');
+        // Dashboard
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
 
-    // Laporan
-    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 
-    // Pengaturan
-    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
-    Route::put('/settings/profile', [SettingController::class, 'updateProfile'])->name('settings.profile');
-    Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.password');
-    Route::put('/settings/sla', [SettingController::class, 'updateSla'])->name('settings.sla');
+        // ======================================
+        // KELOLA USER
+        // ======================================
 
-    // Audit log
-    Route::get('/activity-logs', [ActivityLogController::class, 'index'])->name('activity.index');
-});
+        Route::get('/users', [UserController::class, 'index'])
+            ->name('users.index');
+
+        Route::get('/users/create', [UserController::class, 'create'])
+            ->name('users.create');
+
+        Route::post('/users', [UserController::class, 'store'])
+            ->name('users.store');
+
+        Route::get('/users/{user}/edit', [UserController::class, 'edit'])
+            ->name('users.edit');
+
+        Route::put('/users/{user}', [UserController::class, 'update'])
+            ->name('users.update');
+
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])
+            ->name('users.destroy');
+
+
+        // ======================================
+        // KELOLA JADWAL DOSEN - ADMIN
+        // ======================================
+
+        Route::get('/jadwal', [ScheduleController::class, 'adminIndex'])
+            ->name('schedules.index');
+
+        Route::get('/jadwal/create', [ScheduleController::class, 'adminCreate'])
+            ->name('schedules.create');
+
+        Route::post('/jadwal', [ScheduleController::class, 'adminStore'])
+            ->name('schedules.store');
+
+        Route::get('/jadwal/{schedule}/edit', [ScheduleController::class, 'adminEdit'])
+            ->name('schedules.edit');
+
+        Route::put('/jadwal/{schedule}', [ScheduleController::class, 'adminUpdate'])
+            ->name('schedules.update');
+
+        Route::delete('/jadwal/{schedule}', [ScheduleController::class, 'adminDestroy'])
+            ->name('schedules.destroy');
+
+
+        // ======================================
+        // KELOLA KONSULTASI
+        // ======================================
+
+        Route::get('/consultations', [ConsultationController::class, 'index'])
+            ->name('consultations.index');
+
+        Route::post('/consultations/auto-assign-all', [ConsultationController::class, 'autoAssignAll'])
+            ->name('consultations.auto-assign-all');
+
+        Route::get('/consultations/create', [ConsultationController::class, 'create'])
+            ->name('consultations.create');
+
+        Route::post('/consultations', [ConsultationController::class, 'store'])
+            ->name('consultations.store');
+
+        Route::get('/consultations/{consultation}', [ConsultationController::class, 'show'])
+            ->name('consultations.show');
+
+        Route::get('/consultations/{consultation}/edit', [ConsultationController::class, 'edit'])
+            ->name('consultations.edit');
+
+        Route::put('/consultations/{consultation}', [ConsultationController::class, 'update'])
+            ->name('consultations.update');
+
+        Route::delete('/consultations/{consultation}', [ConsultationController::class, 'destroy'])
+            ->name('consultations.destroy');
+
+        Route::post('/consultations/{consultation}/assign', [ConsultationController::class, 'assign'])
+            ->name('consultations.assign');
+
+        Route::post('/consultations/{consultation}/auto-assign', [ConsultationController::class, 'autoAssign'])
+            ->name('consultations.auto-assign');
+
+        Route::post('/consultations/{consultation}/transition', [ConsultationController::class, 'transition'])
+            ->name('consultations.transition');
+
+
+        // ======================================
+        // LAPORAN
+        // ======================================
+
+        Route::get('/reports', [ReportController::class, 'index'])
+            ->name('reports.index');
+
+        Route::get('/reports/export', [ReportController::class, 'export'])
+            ->name('reports.export');
+
+
+        // ======================================
+        // PENGATURAN
+        // ======================================
+
+        Route::get('/settings', [SettingController::class, 'index'])
+            ->name('settings.index');
+
+        Route::put('/settings/profile', [SettingController::class, 'updateProfile'])
+            ->name('settings.profile');
+
+        Route::put('/settings/password', [SettingController::class, 'updatePassword'])
+            ->name('settings.password');
+
+        Route::put('/settings/sla', [SettingController::class, 'updateSla'])
+            ->name('settings.sla');
+
+
+        // ======================================
+        // AUDIT LOG
+        // ======================================
+
+        Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+            ->name('activity.index');
+
+    });

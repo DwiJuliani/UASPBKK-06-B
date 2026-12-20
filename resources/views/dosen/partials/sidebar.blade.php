@@ -12,6 +12,14 @@
                 🏠 Dashboard
             </a>
 
+            <a href="{{ route('dosen.schedules.index') }}"
+                class="block px-4 py-3 rounded-lg
+                 {{ request()->routeIs('dosen.schedules.*')
+                ? 'bg-blue-800'
+                : 'hover:bg-blue-800' }}">
+                📅 Kelola Jadwal
+            </a>
+
             <a href="{{ route('dosen.pengajuan-konsultasi') }}"
                class="block px-4 py-3 rounded-lg {{ request()->routeIs('dosen.pengajuan-konsultasi') ? 'bg-blue-800' : 'hover:bg-blue-800' }}">
                 📋 Konsultasi Masuk

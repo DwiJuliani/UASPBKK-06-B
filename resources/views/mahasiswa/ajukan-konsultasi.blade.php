@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -125,38 +124,6 @@
                                 {{ old('lecturer_name') == $lecturer ? 'selected' : '' }}>
                                 {{ $lecturer }}
                             </option>
-                        @endforeach
-
-                    </select>
-                </div>
-
-                <!-- JURUSAN -->
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-2">
-                        Jurusan
-                    </label>
-
-                    <select name="major"
-                            required
-                            class="w-full border border-slate-300 rounded-xl px-4 py-3 bg-white">
-
-                        <option value="">-- Pilih Jurusan --</option>
-
-                        @foreach([
-                            'Informatika',
-                            'Sistem Informasi',
-                            'Teknik Sipil',
-                            'Teknik Mesin',
-                            'Teknik Elektro',
-                            'Teknik Arsitektur',
-                            'Lainnya'
-                        ] as $major)
-
-                            <option value="{{ $major }}"
-                                {{ old('major') == $major ? 'selected' : '' }}>
-                                {{ $major }}
-                            </option>
-
                         @endforeach
 
                     </select>

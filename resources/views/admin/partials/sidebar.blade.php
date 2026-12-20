@@ -3,7 +3,7 @@
         <span class="sidebar-logo-icon"><x-icon name="academic-cap" /></span>
         <span>
             <span class="sidebar-logo-text">KonsulPA</span>
-            <span class="sidebar-logo-sub">Admin Portal</span>
+            <span class="sidebar-logo-sub">Administrator Portal</span>
         </span>
     </a>
 
@@ -20,6 +20,12 @@
            class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
             <x-icon name="users" />
             <span class="nav-label">Kelola User</span>
+        </a>
+
+        <a href="{{ route('admin.schedules.index') }}"
+            class="sidebar-link {{ request()->routeIs('admin.schedules.*') ? 'active' : '' }}">
+                <x-icon name="calendar" />
+                <span class="nav-label">Kelola Jadwal Dosen</span>
         </a>
 
         <a href="{{ route('admin.consultations.index') }}"
@@ -42,6 +48,13 @@
     </nav>
 
     <div class="sidebar-bottom">
+        <div class="sidebar-account">
+            <div class="sidebar-account-name">
+                {{ auth()->user()->name }}
+            </div>
+            <div class="sidebar-account-role">Administrator</div>
+        </div>
+
         <form method="POST" action="{{ route('admin.logout') }}">
             @csrf
             <button type="submit" class="sidebar-link sidebar-logout">
