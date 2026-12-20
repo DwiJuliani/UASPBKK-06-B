@@ -1,4 +1,4 @@
-# ACADEMIC CONNECT — Sistem Informasi Konsultasi Akademik 
+# Academic Connect: Pengembangan Platform Konsultasi Akademik antara Mahasiswa dan Dosen Berbasis Web
 
 ACADEMIC CONNECT merupakan aplikasi berbasis web yang dikembangkan untuk mempermudah proses konsultasi akademik antara mahasiswa dan dosen. Sistem ini menyediakan tiga hak akses pengguna, yaitu Admin, Dosen, dan Mahasiswa.
 
