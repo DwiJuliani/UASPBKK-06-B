@@ -1,6 +1,8 @@
-# KonsulPA — Sistem Informasi Konsultasi Akademik (Modul Admin)
+# KonsulPA — Sistem Informasi Konsultasi Akademik 
 
-KonsulPA adalah sistem informasi konsultasi akademik antara mahasiswa dan dosen. Repositori ini berisi **modul Admin** beserta halaman login dan autentikasi yang dibutuhkan admin. Modul Dosen dan Mahasiswa tetap menggunakan struktur yang sudah ada di proyek dan tidak diubah oleh modul admin.
+KonsulPA merupakan aplikasi berbasis web yang dikembangkan untuk mempermudah proses konsultasi akademik antara mahasiswa dan dosen. Sistem ini menyediakan tiga hak akses pengguna, yaitu Admin, Dosen, dan Mahasiswa.
+
+Setiap pengguna memiliki fitur sesuai dengan perannya. Admin bertugas mengelola data pengguna, jadwal konsultasi, pengajuan konsultasi, dan aktivitas sistem. Dosen dapat mengelola jadwal konsultasi serta memproses pengajuan konsultasi dari mahasiswa. Sementara itu, mahasiswa dapat melihat jadwal yang tersedia, mengajukan konsultasi, dan melihat riwayat konsultasi.
 
 Tagline: *"Solusi konsultasi akademik lebih mudah, cepat, dan terintegrasi."*
 
