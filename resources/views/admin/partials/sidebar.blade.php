@@ -1,8 +1,10 @@
 <aside class="sidebar" id="adminSidebar">
-    <a href="{{ route('admin.dashboard') }}" class="sidebar-logo" aria-label="KonsulPA Dashboard">
+    <a href="{{ route('admin.dashboard') }}" class="sidebar-logo" aria-label="ACADEMIC CONNECT Dashboard">
         <span class="sidebar-logo-icon"><x-icon name="academic-cap" /></span>
         <span>
-            <span class="sidebar-logo-text">KonsulPA</span>
+            <span class="sidebar-logo-text">
+    ACADEMIC<br>CONNECT
+</span>
             <span class="sidebar-logo-sub">Administrator Portal</span>
         </span>
     </a>

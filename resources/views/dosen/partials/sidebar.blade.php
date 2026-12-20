@@ -2,7 +2,7 @@
 <aside class="w-64 bg-[#142f59] text-white p-6 hidden md:flex flex-col min-h-screen">
 
     <div>
-        <h1 class="text-2xl font-bold mb-2">KonsulPA</h1>
+        <h1 class="text-2xl font-bold mb-2">ACADEMIC CONNECT</h1>
         <p class="text-blue-200 text-sm mb-10">Lecturer Portal</p>
 
         <nav class="space-y-3">

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Dosen | KonsulPA</title>
+    <title>Dashboard Dosen | ACADEMIC CONNECT</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -22,7 +22,7 @@
         <div class="flex justify-between items-center mb-8">
 
             <div>
-                <p class="text-teal-600 font-semibold">KonsulPA</p>
+                <p class="text-teal-600 font-semibold">ACADEMIC CONNECT</p>
 
                 <h2 class="text-3xl font-bold text-slate-800 mt-2">
                     Dashboard Dosen 👋

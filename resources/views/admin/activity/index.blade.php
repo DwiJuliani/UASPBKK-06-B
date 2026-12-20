@@ -6,7 +6,7 @@
     <div class="page-head">
         <div>
             <h1 class="page-title">Riwayat Aktivitas</h1>
-            <p class="page-subtitle">Audit log seluruh aksi penting admin di KonsulPA.</p>
+            <p class="page-subtitle">Audit log seluruh aksi penting admin di ACADEMIC CONNECT.</p>
         </div>
         <div class="page-actions">
             <a href="{{ route('admin.dashboard') }}" class="btn btn-outline"><x-icon name="arrow-left" /> Kembali ke Dashboard</a>

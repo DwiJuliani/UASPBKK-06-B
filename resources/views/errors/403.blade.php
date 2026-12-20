@@ -18,7 +18,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>403 - Akses Ditolak | KonsulPA</title>
+    <title>403 - Akses Ditolak | ACADEMIC CONNECT</title>
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 </head>
 <body>
@@ -31,7 +31,7 @@
                 <p>
                     Anda masuk sebagai <strong>{{ $user->name }}</strong>
                     ({{ $roleLabel }}). Akun ini tidak memiliki izin untuk membuka
-                    area admin KonsulPA.
+                    area admin ACADEMIC CONNECT.
                 </p>
             @else
                 <p>Anda tidak memiliki izin untuk mengakses halaman ini. Silakan masuk sebagai admin terlebih dahulu.</p>

@@ -1,6 +1,6 @@
 # Catatan Penggunaan AI Generatif
 
-Dokumen ini mencatat penggunaan alat AI generatif selama pengembangan modul Admin KonsulPA agar proses dan tanggung jawab pengembang tetap transparan, terutama untuk keperluan ujian individu.
+Dokumen ini mencatat penggunaan alat AI generatif selama pengembangan modul Admin ACADEMIC CONNECT agar proses dan tanggung jawab pengembang tetap transparan, terutama untuk keperluan ujian individu.
 
 ## 1. Alat yang Digunakan
 

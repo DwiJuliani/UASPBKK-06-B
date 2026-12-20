@@ -4,20 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Login Admin | KonsulPA</title>
+    <title>Login Admin | ACADEMIC CONNECT</title>
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 </head>
 <body class="portal-login-page">
     <main class="portal-login-card">
         <div class="portal-login-brand">
             <span class="portal-login-brand-icon"><x-icon name="academic-cap" /></span>
-            <h1>KonsulPA</h1>
+            <h1>ACADEMIC CONNECT</h1>
             <p>Login Portal Admin</p>
         </div>
 
         <div class="portal-login-heading">
             <h2>Selamat Datang!</h2>
-            <p>Masuk ke akun Anda untuk melanjutkan<br>ke KonsulPA</p>
+            <p>Masuk ke akun Anda untuk melanjutkan<br>ke ACADEMIC CONNECT</p>
         </div>
 
         @if ($errors->any())

@@ -1,6 +1,6 @@
-# KonsulPA — Sistem Informasi Konsultasi Akademik 
+# ACADEMIC CONNECT — Sistem Informasi Konsultasi Akademik 
 
-KonsulPA merupakan aplikasi berbasis web yang dikembangkan untuk mempermudah proses konsultasi akademik antara mahasiswa dan dosen. Sistem ini menyediakan tiga hak akses pengguna, yaitu Admin, Dosen, dan Mahasiswa.
+ACADEMIC CONNECT merupakan aplikasi berbasis web yang dikembangkan untuk mempermudah proses konsultasi akademik antara mahasiswa dan dosen. Sistem ini menyediakan tiga hak akses pengguna, yaitu Admin, Dosen, dan Mahasiswa.
 
 Setiap pengguna memiliki fitur sesuai dengan perannya. Admin bertugas mengelola data pengguna, jadwal konsultasi, pengajuan konsultasi, dan aktivitas sistem. Dosen dapat mengelola jadwal konsultasi serta memproses pengajuan konsultasi dari mahasiswa. Sementara itu, mahasiswa dapat melihat jadwal yang tersedia, mengajukan konsultasi, dan melihat riwayat konsultasi.
 

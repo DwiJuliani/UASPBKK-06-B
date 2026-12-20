@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tambah Jadwal | KonsulPA</title>
+    <title>Tambah Jadwal | ACADEMIC CONNECT</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 
@@ -17,7 +17,7 @@
 
         {{-- HEADER --}}
         <div class="mb-8">
-            <p class="text-teal-600 font-semibold">KonsulPA</p>
+            <p class="text-teal-600 font-semibold">ACADEMIC CONNECT</p>
 
             <h2 class="text-3xl font-bold text-slate-800 mt-2">
                 Tambah Jadwal Konsultasi
