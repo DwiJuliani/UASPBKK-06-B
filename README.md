@@ -4,6 +4,14 @@ KonsulPA adalah sistem informasi konsultasi akademik antara mahasiswa dan dosen.
 
 Tagline: *"Solusi konsultasi akademik lebih mudah, cepat, dan terintegrasi."*
 
+## Pembagian Tugas dan Tanggung Jawab
+
+| No. | Anggota | Tanggung Jawab |
+|---|---|---|
+| 1 | Elsha Dwi Yanthi Sianipar | **Backend & Data** – Bertanggung jawab terhadap arsitektur sistem, basis data, logika bisnis, dan kontrol akses. |
+| 2 | Dwi Juliani | **Frontend & Integrasi** – Bertanggung jawab terhadap antarmuka pengguna, alur pengguna, integrasi sistem, dan validasi. |
+| 3 | Adiva Luthfiyyah Yulian | **QA & Pengembangan** – Bertanggung jawab terhadap pengujian otomatis, pengembangan fitur tambahan, uji pengguna, dan dokumentasi. |
+
 ## Ruang Lingkup
 
 - **Dikerjakan:** login admin, otorisasi role, dashboard admin, CRUD User, CRUD Konsultasi (termasuk penugasan dosen dan alur status), Laporan (CSV/PDF), Pengaturan (profil, password, SLA), audit log, halaman error 403/404/500.
