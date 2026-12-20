@@ -8,11 +8,11 @@ Tagline: *"Solusi konsultasi akademik lebih mudah, cepat, dan terintegrasi."*
 
 ## Pembagian Tugas dan Tanggung Jawab
 
-| No. | Anggota | Tanggung Jawab |
+| No. | Anggota dan NPM| Tanggung Jawab |
 |---|---|---|
-| 1 | Elsha Dwi Yanthi Sianipar | **Backend & Data** – Bertanggung jawab terhadap arsitektur sistem, basis data, logika bisnis, dan kontrol akses. |
-| 2 | Dwi Juliani | **Frontend & Integrasi** – Bertanggung jawab terhadap antarmuka pengguna, alur pengguna, integrasi sistem, dan validasi. |
-| 3 | Adiva Luthfiyyah Yulian | **QA & Pengembangan** – Bertanggung jawab terhadap pengujian otomatis, pengembangan fitur tambahan, uji pengguna, dan dokumentasi. |
+| 1 | Elsha Dwi Yanthi Sianipar (G1A024074)| **Backend & Data** – Bertanggung jawab terhadap arsitektur sistem, basis data, logika bisnis, dan kontrol akses. |
+| 2 | Dwi Juliani (G1A024084) | **Frontend & Integrasi** – Bertanggung jawab terhadap antarmuka pengguna, alur pengguna, integrasi sistem, dan validasi. |
+| 3 | Adiva Luthfiyyah Yulian (G1A024110)| **QA & Pengembangan** – Bertanggung jawab terhadap pengujian otomatis, pengembangan fitur tambahan, uji pengguna, dan dokumentasi. |
 
 ## Ruang Lingkup
 
